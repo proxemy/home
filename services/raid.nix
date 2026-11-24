@@ -11,12 +11,12 @@ let
 
   # TODO test and refine this maybe
   mdadm_event_handler = pkgs.writeShellScript "mdadm_event_handler.sh" ''
-    ${lib.getBin pkgs.systemd}/bin/systemd-cat --identifier=mdadm --priority=alert ${lib.getBin pkgs.coreutils-full}/bin/printf "$*"
+    ${systemd.cat} --identifier=mdadm --priority=alert ${lib.getBin pkgs.coreutils-full}/bin/printf "$*"
   '';
 
   raid = {
     level = "raid1";
-    num-devices = "3";
+    num-devices = builtins.toString devices.count;
     auto = "no";
     metadata = "1.2";
     UUID = "00bac42a:49843f7f:2933c7e8:84ace931";
@@ -36,45 +36,45 @@ let
     ];
   };
 
-  systemd_service_names = {
-    automount =
-      builtins.replaceStrings [ "/" ] [ "-" ] (builtins.substring 1 99 mount.target) + ".automount";
-    nfs-server = "nfs-server.service";
-  };
-  systemd_service_names_list = builtins.attrValues systemd_service_names;
-
-  # sudo commands for shell aliases and sudoers file
-  cmds =
+  systemd =
     let
-      mdadm = "${lib.getBin pkgs.mdadm}/bin/mdadm";
-      cryptsetup = "${lib.getBin pkgs.cryptsetup}/bin/cryptsetup";
-      systemctl = "${lib.getBin pkgs.systemd}/bin/systemctl";
-      umount = "${lib.getBin pkgs.util-linux}/bin/umount";
-
+      systemd_bin = "${lib.getBin config.systemd.package}/bin";
     in
     {
-      mdadm_detail = "${mdadm} --detail --test --prefer=by-uuid ${mount.source}";
-      mdadm_stop = "${mdadm} --stop --verbose ${mount.source}";
-      mdadm_asssemble = # --scan --no-degraded
-        "${mdadm} --assemble --verbose ${mount.source} "
-        + builtins.toString (builtins.map (id: "/dev/mapper/${id}") devices.ids);
-      mdadm_check = "${mdadm} --misc --action=check ${mount.source}";
+      ctl = "${systemd_bin}/systemctl";
+      cat = "${systemd_bin}/systemd-cat";
+      ask-password = "${systemd_bin}/systemd-ask-password -n --keyname=raid --accept-cached";
+    };
 
-      systemctl_stop = "${systemctl} stop ${builtins.toString systemd_service_names_list}";
-      systemctl_start = "${systemctl} start ${builtins.toString systemd_service_names_list}";
+  mdadm =
+    let
+      mdadm = "${lib.getBin pkgs.mdadm}/bin/mdadm";
+    in
+    {
+      detail = "${mdadm} --detail --test --prefer=by-uuid ${mount.source}";
+      check = "${mdadm} --misc --action=check ${mount.source}";
+      repair = "${mdadm} --verbose --wait --misc --action=repair ${mount.source}";
+      # TODO: mdadm assemble with --scan? --no-degraded
+      assemble = "${mdadm} --assemble --verbose ${mount.source} ${
+        builtins.toString (builtins.map (dev_id: "/dev/mapper/${dev_id} ") devices.ids)
+      }";
+      stop = "${mdadm} --stop --verbose ${mount.source}";
+    };
 
-      umount = "${umount} ${mount.source}";
+  cryptsetup = "${lib.getBin pkgs.cryptsetup}/bin/cryptsetup";
+  umount = "${lib.getBin pkgs.util-linux}/bin/umount";
 
-      cryptsetup_close = "${cryptsetup} luksClose " + (builtins.toString devices.ids);
-    }
-    //
-      # cryptsetup_open_[0..n]
-      builtins.listToAttrs (
-        lib.imap (i: id: {
-          name = "cryptsetup_open_${builtins.toString i}";
-          value = "${cryptsetup} luksOpen /dev/disk/by-id/${id} ${id}";
-        }) devices.ids
-      );
+  /*
+    systemd_service_names = {
+      automount =
+        builtins.replaceStrings [ "/" ] [ "-" ] (builtins.substring 1 99 mount.target) + ".automount";
+      nfs-server = "nfs-server.service";
+    };
+    systemd_service_names_list = builtins.attrValues systemd_service_names;
+  */
+
+  #systemctl_stop = "${systemctl} stop ${builtins.toString systemd_service_names_list}";
+  #systemctl_start = "${systemctl} start ${builtins.toString systemd_service_names_list}";
 
 in
 {
@@ -116,6 +116,29 @@ in
       }
     ];
 
+    services.raid = {
+      description = "RAID unlock";
+
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+
+      script =
+        builtins.toString (
+          builtins.map (dev_id: ''
+            TARGET="/dev/disk/by-id/${dev_id}"
+            echo "Unlocking: $TARGET"
+            ${systemd.ask-password} | ${cryptsetup} luksOpen --key-file=- "$TARGET" ${dev_id};
+          '') devices.ids
+        )
+        + mdadm.assemble;
+
+      preStop = ''
+        ${cryptsetup} luksClose + ${builtins.toString devices.ids}
+      '';
+    };
+
     services.raid-repair = {
       description = "RAID repair";
 
@@ -129,8 +152,8 @@ in
         #IOSchedulingPriority = 7;
       };
 
-      # TODO: unmount raid and e2fsck
-      script = "mdadm --verbose --wait --misc --action=repair ${mount.source}";
+      # TODO: umount raid and e2fsck
+      script = mdadm.repair;
     };
 
     timers.raid-repair = {
@@ -143,7 +166,7 @@ in
 
   environment = {
     systemPackages = with pkgs; [
-      cryptsetup
+      pkgs.cryptsetup # shadowed in let statement
       hdparm
       pciutils
       sdparm
@@ -155,31 +178,11 @@ in
       #dmsetup ls --tree -o blkdevname,uuid
       raid-status = ''
         lsblk -s ${mount.source} -o NAME,SIZE,FSTYPE,FSVER,LABEL,MOUNTPOINTS,MODEL,SERIAL
-        sudo ${cmds.mdadm_detail}
+        sudo ${mdadm.detail}
         cat /proc/mdstat
       '';
 
-      # TODO maybe chain it together in systemd units and remove nfs stuff here
-      raid-stop = ''
-        sudo ${cmds.systemctl_stop}
-        sudo ${cmds.umount}
-        sudo ${cmds.mdadm_stop}
-      '';
-
-      raid-start = ''
-        sudo ${cmds.mdadm_asssemble}
-        sudo ${cmds.systemctl_start}
-      '';
-
-      raid-lock = "sudo ${cmds.cryptsetup_close}";
-
-      raid-unlock =
-        let
-          cmd = i: cmds."cryptsetup_open_${i}";
-        in
-        builtins.toString (builtins.map (i: "sudo ${cmd i}\n") devices.range);
-
-      raid-check = "sudo ${cmds.mdadm_check}";
+      raid-check = "sudo ${mdadm.check}";
 
       raid-help = ''
         echo -e " \
@@ -191,6 +194,7 @@ in
 
         Re-add missing drives:
           mdadm --re-add /dev/md0 /dev/mapper/luks1
+          mdadm --manage /dev/md0 --re-add /dev/dm-3
 
         Start degraded/partial raid:
           # forcefully --run
@@ -209,38 +213,6 @@ in
           https://www.man7.org/linux/man-pages/man4/md.4.html
         "
       '';
-
-      raid-up = ''
-        raid-unlock
-        raid-start
-        raid-status
-      '';
-
-      raid-down = ''
-        raid-stop
-        raid-lock
-        raid-status
-      '';
-
-      raid-aliases = ''
-        alias raid-unlock
-        echo
-        alias raid-start
-        echo
-        alias raid-stop
-        echo
-        alias raid-lock
-      '';
     };
   };
-
-  security.sudo.extraRules = [
-    {
-      users = [ secrets.username ];
-      commands = builtins.map (cmd: {
-        command = cmd;
-        options = [ "NOPASSWD" ];
-      }) (builtins.attrValues cmds);
-    }
-  ];
 }
