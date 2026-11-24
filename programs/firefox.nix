@@ -203,7 +203,18 @@ in
                 "webRequestBlocking"
                 "<all_urls>"
               ];
-              settings.userMatrix = secrets.umatrix_rules;
+              settings = {
+                userMatrix = secrets.umatrix_rules;
+
+                autoUpdate = false;
+                clearBrowserCache = true;
+                clearBrowserCacheAfter = 60;
+                cloudStorageEnabled = false;
+                deleteCookies = true;
+                deleteUnusedSessionCookies = true;
+                deleteUnusedSessionCookiesAfter = 60;
+                deleteLocalStorage = true;
+              };
             };
 
             #"jid1-MnnxcxisBPnSXQ@jetpack" = { };
