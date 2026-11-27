@@ -27,8 +27,9 @@
     # https://github.com/torproject/manual
     # http://dsbqrprgkqqifztta6h3w7i2htjhnq7d3qkh3c7gvc35e66rrcv66did.onion/
     settings = rec {
-      BandWidthRate = "1 MBytes";
-      RelayBandwidthRate = BandWidthRate;
+      BandwidthRate = "256 KBytes";
+      BandwidthBurst = BandwidthRate;
+      #RelayBandwidthRate = BandWidthRate;
 
       ExitRelay = false;
       #Sandbox = true;
