@@ -29,7 +29,8 @@
     settings = rec {
       BandwidthRate = "256 KBytes";
       BandwidthBurst = BandwidthRate;
-      #RelayBandwidthRate = BandWidthRate;
+      RelayBandwidthRate = BandwidthRate;
+      RelayBandwidthBurst = BandwidthRate;
 
       ExitRelay = false;
       #Sandbox = true;
@@ -37,12 +38,12 @@
       ORPort = [ 9001 ]; # Onion routing port, peer to peer
       ControlPort = 0;
       ControlSocket = null;
-      #DirPort = [ 9030 ]; # optional, directory querying.
+      #DirPort = [ 9030 ]; # optional, nodes directory querying.
       ConnLimit = 200;
 
       HeartbeatPeriod = "2 hours"; # log message interval, default: 6 hours
       EntryStatistics = true;
-      #ExtraInfoStatistics = true; # upload extra telemetry
+      #ExtraInfoStatistics = true;
       ConnDirectionStatistics = true;
       MainloopStats = true;
     }
