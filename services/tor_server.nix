@@ -6,6 +6,11 @@
   cfg,
   ...
 }:
+let
+  max_mbits = 1;
+  max_mbits_rate = "${builtins.toString max_mbits} Mbits";
+  max_mbits_burst = "${builtins.toString (max_mbits * 2)} Mbits";
+in
 {
   imports = [
     "${self}/secrets/tor_relay.nix"
@@ -26,11 +31,11 @@
     # https://tb-manual.torproject.org/
     # https://github.com/torproject/manual
     # http://dsbqrprgkqqifztta6h3w7i2htjhnq7d3qkh3c7gvc35e66rrcv66did.onion/
-    settings = rec {
-      BandwidthRate = "256 KBytes";
-      BandwidthBurst = BandwidthRate;
-      RelayBandwidthRate = BandwidthRate;
-      RelayBandwidthBurst = BandwidthRate;
+    settings = {
+      BandwidthRate = max_mbits_rate;
+      BandwidthBurst = max_mbits_burst;
+      RelayBandwidthRate = max_mbits_rate;
+      RelayBandwidthBurst = max_mbits_burst;
 
       ExitRelay = false;
       #Sandbox = true;
