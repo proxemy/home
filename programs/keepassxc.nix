@@ -1,36 +1,53 @@
 {
+  pkgs,
+  lib,
+  config,
+  self,
   cfg,
   secrets,
-  pkgs,
-  self,
-  config,
   ...
 }:
 let
-  kp_secrets = import "${self}/secrets/keepassxc.nix" secrets;
-  keepassxc = "${pkgs.keepassxc}/bin/keepassxc";
+  keepassxc = rec {
+    secrets = import "${self}/secrets/keepassxc.nix";
+    pkg = pkgs.keepassxc;
+    bin = "${lib.getBin pkg}/bin/keepassxc";
+  };
+
   user = secrets.username;
   group = "keepassxc";
   unit = "keepassxc-run0";
-  systemd = config.systemd.package;
   xdg = config.home-manager.users.${user}.xdg;
   home = config.users.users.${user}.home;
-  cmd = ''
-    ${systemd}/bin/run0 \
-      --user="${user}" \
-      --group="${group}" \
-      --unit="${unit}" \
-      --description="keepassxc-run0 command wrapper" \
-      --setenv=DISPLAY="$DISPLAY" \
-      --setenv=XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-      ${keepassxc}
-  '';
+
+  cmd = rec {
+    kp = ''
+      ${keepassxc.bin} \
+        --keyfile=${keepassxc.secrets.token} \
+        ${keepassxc.secrets.vault}
+    ''
+    + lib.optionalString cfg.debug " --debug-info ";
+
+    sudo = ''
+      ${lib.getBin config.security.sudo.package}/bin/sudo \
+        --group ${group} \
+        ${kp}
+    '';
+
+    run0 = ''
+      ${lib.getBin config.systemd.package}/bin/run0 \
+        --user="${user}" \
+        --group="${group}" \
+        --unit="${unit}" \
+        --description="keepassxc-run0 command wrapper" \
+        --setenv=DISPLAY="$DISPLAY" \
+        --setenv=XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+        ${kp}
+    '';
+  };
 in
 {
-  users.users.${user}.packages = [
-    pkgs.keepassxc
-    #pkgs.apparmor-parser
-  ];
+  users.users.${user}.packages = [ keepassxc.pkg ];
 
   # TODO:
   # * S/GUID(?) for keepassxc exec with own 'keepassxc' owner/group
@@ -44,10 +61,10 @@ in
       state = "enforce";
 
       profile = ''
-        profile ${pkgs.keepassxc}/bin/keepassxc {
-          ${home}/${kp_secrets.vault} rw,
-          ${home}/${kp_secrets.vault}.* rwl,
-          ${home}/${kp_secrets.token} r,
+        profile ${keepassxc.bin} {
+          ${home}/${keepassxc.secrets.vault} rw,
+          ${home}/${keepassxc.secrets.vault}.* rwl,
+          ${home}/${keepassxc.secrets.token} r,
 
           ${xdg.configHome}/keepassxc/keepassxc.ini rw,
           ${xdg.cacheHome}/keepassxc/** rwkl,
@@ -59,8 +76,8 @@ in
           /run/user/1000/ICEauthority r,
           /tmp/keepassxc-${user}.lock rwk,
 
-          ${keepassxc} r,
-          ${pkgs.keepassxc}/bin/.keepassxc-wrapped ix,
+          ${keepassxc.bin} r,
+          ${keepassxc.pkg}/bin/.keepassxc-wrapped ix,
 
           /nix/store/**.so* rm,
           /nix/store/** r,
@@ -69,18 +86,13 @@ in
           deny dbus,
           deny signal,
 
-          ${
-            if cfg.debug then
-              ""
-            else
-              ''
-                # silence verbose logging
-                deny /proc/** rwklm,
-                deny /dev/** rwklm,
-                deny /sys/** rwklm,
-                deny /tmp/** rwklm,
-              ''
-          }
+          ${lib.optionalString (!cfg.debug) ''
+            # silence verbose logging
+            deny /proc/** rwklm,
+            deny /dev/** rwklm,
+            deny /sys/** rwklm,
+            deny /tmp/** rwklm,
+          ''}
         }
       '';
     };
