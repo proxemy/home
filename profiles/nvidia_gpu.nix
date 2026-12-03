@@ -27,7 +27,7 @@
     #"cuda_gdb"
     "cuda_nvcc"
     #"cuda_nvdisasm"
-    #"cuda_nvml_dev"
+    "cuda_nvml_dev"
     #"cuda_nvprune"
     "cuda_nvrtc"
     #"cuda_nvtx"
