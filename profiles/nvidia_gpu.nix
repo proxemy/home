@@ -6,8 +6,10 @@
 }:
 {
   nixpkgs.config.allowUnfreePackages = [
-    "nvidia-x11"
+    "nvidia-kernel-modules"
     "nvidia-settings"
+    "nvidia-x11"
+
     "cuda-merged"
     "libcublas"
     "libcufft"
@@ -42,20 +44,17 @@
 
     nvidia = {
       #enabled = true; # implicitly enabled, cant be set multiple times
-      open = true;
+      open = false;
       nvidiaSettings = true;
       package = config.boot.kernelPackages.nvidiaPackages.latest;
 
       gsp.enable = true;
       videoAcceleration = true;
       forceFullCompositionPipeline = true;
-      dynamicBoost.enable = false;
-      powerManagement.enable = false;
+      dynamicBoost.enable = true;
+      powerManagement.enable = true;
     };
   };
 
-  # TMP
-  users.users.${secrets.username}.packages = with pkgs; [
-    nvtopPackages.nvidia
-  ];
+  users.users.${secrets.username}.packages = [ pkgs.nvtop ];
 }

@@ -8,7 +8,11 @@
 {
   # https://nixos.wiki/wiki/Steam
   programs = {
-    steam.enable = true;
+    steam = {
+      enable = true;
+      gamescopeSession.enable = true;
+    };
+
     gamemode.enable = true;
   };
 
@@ -16,6 +20,8 @@
     "steam"
     "steam-unwrapped"
   ];
+
+  environment.systemPackages = [ pkgs.protonup-qt ];
 
   home-manager.users.${secrets.username}.programs.obs-studio.enable = true;
 
