@@ -23,10 +23,18 @@ let
     hints = ''
       # Prime Directives  
       * You are an expert coding assistant running in a restricted environment.  
-      * Do not try to investigate or fix 'Permission denied' and similar errors.  
-      * Keep your instructions and reasoning short to spare resources and context window.  
+      * DO NOT try to investigate or fix 'Permission denied' and similar errors!  
+        Use the allowed tools at hand!  
+      * Keep your instructions and reasoning short, code changes minimal and comments concise.  
       * The $PWD is the project to work on. Do not consider outside directories.  
-      * You cannot commit or write to version control (.git,.svn,etc.). Don't use it.  
+      * You can use git but you cannot commit or write to any version control.  
+
+      # Web searches  
+      * Be unobtrusive and respect rate limits for all requests!  
+      * You can use a socks5 tor proxy at: socks5://${secrets.tor_proxy.ip}:${builtins.toString secrets.tor_proxy.socks_port}  
+      * You can use the following commands / search engines:  
+      ** 'ddgr <QUERY>'  
+      ** 'ketch search <QUERY>'  
 
       # Executable / writable directories  
       ${builtins.toString (builtins.map (d: "${d}**\n  ") workdirs)}
@@ -42,8 +50,11 @@ let
       #OPENAI_API_KEY = "no-key"; # secrets in config.yaml are ignored
       OPENAI_HOST = "http://${llama.host}:${llama.port}";
       OPENAI_BASE_PATH = "v1/chat/completions";
-      GOOSE_PROVIDER = "openai";
-      GOOSE_MODEL = "Qwen3.8-27B"; # sync with llama.models naming
+      GOOSE_PROVIDER = "openai"; # llama-server API calls
+
+      # sync with llama.models naming in services/llama.nix
+      #GOOSE_MODEL = "Qwen4-35B-A3B";
+      GOOSE_MODEL = "Qwen3.8-27B";
 
       GOOSE_MODE = "auto"; # "approve";
       GOOSE_MAX_TURNS = 200;
@@ -58,16 +69,7 @@ let
       #GOOSE_TOOLSHIM = true;
       #GOOSE_TOOLSHIM_BACKEND = "local"; "llama.cpp"; # breaks conn
 
-      # displayed/compacted max context size
-      GOOSE_CONTEXT_LIMIT = llama.model.ctx-size;
-      GOOSE_AUTO_COMPACT_THRESHOLD = 1.0 - (GOOSE_INPUT_LIMIT * 2) / (GOOSE_CONTEXT_LIMIT + 0.0);
-      GOOSE_CONTEXT_STRATEGY = "summary";
-
-      # max model response
-      GOOSE_MAX_TOKENS = GOOSE_CONTEXT_LIMIT;
-
       # "GOOSE_INPUT_LIMIT: Override input token limit for Ollama"
-      GOOSE_INPUT_LIMIT = llama.model.reasoning-budget;
 
       GOOSE_DISABLE_SESSION_NAMING = true;
       GOOSE_RANDOM_THINKING_MESSAGES = false;
@@ -82,6 +84,17 @@ let
       GOOSE_NO_CODE_TRUNCATION = true;
       GOOSE_CLI_SHOW_THINKING = true;
       GOOSE_DEBUG = 1; # show full tool parameters
+    }
+    // lib.optionalAttrs (llama.model ? ctx-size && llama.model ? reasoning-budget) rec {
+      # displayed/compacted max context size
+      GOOSE_CONTEXT_LIMIT = llama.model.ctx-size;
+      GOOSE_AUTO_COMPACT_THRESHOLD = 1.0 - (GOOSE_INPUT_LIMIT * 2) / (GOOSE_CONTEXT_LIMIT + 0.0);
+      GOOSE_CONTEXT_STRATEGY = "summary";
+
+      # max model response
+      GOOSE_MAX_TOKENS = GOOSE_CONTEXT_LIMIT;
+
+      GOOSE_INPUT_LIMIT = llama.model.reasoning-budget;
     };
 
     cfg = rec {
@@ -104,6 +117,9 @@ let
       attr
       git
       diffutils
+
+      ddgr
+      ketch
       curl
       wget
       netcat
