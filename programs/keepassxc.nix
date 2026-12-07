@@ -62,12 +62,14 @@ in
 
       profile = ''
         profile ${keepassxc.bin} {
-          ${home}/${keepassxc.secrets.vault} rw,
-          ${home}/${keepassxc.secrets.vault}.* rwl,
-          ${home}/${keepassxc.secrets.token} r,
+          ${home}/${keepassxc.secrets.vault_filename} rw,
+          ${home}/${keepassxc.secrets.vault_filename}.* rwl,
+          ${home}/${keepassxc.secrets.token_filename} r,
 
           ${xdg.configHome}/keepassxc/keepassxc.ini rw,
           ${xdg.cacheHome}/keepassxc/** rwkl,
+          ${xdg.stateHome}/keepassxc/ rwkl,
+          ${xdg.stateHome}/keepassxc/** rwkl,
           ${xdg.configHome}/fontconfig/conf.d/ r,
           ${xdg.cacheHome}/fontconfig/** r,
           ${xdg.dataHome}/** r,
@@ -85,14 +87,27 @@ in
           deny network,
           deny dbus,
           deny signal,
+          deny ptrace,
 
-          ${lib.optionalString (!cfg.debug) ''
-            # silence verbose logging
-            deny /proc/** rwklm,
-            deny /dev/** rwklm,
-            deny /sys/** rwklm,
-            deny /tmp/** rwklm,
-          ''}
+          ${lib.optionalString (!cfg.debug) builtins.foldl'
+            (
+              acc: path:
+              acc
+              + ''
+                deny ${path}/ rwklm,
+                deny ${path}/** rwklm,
+              ''
+            )
+            ''
+              # silence verbose logging
+            ''
+            [
+              "/proc"
+              "/dev"
+              "/sys"
+              "/tmp"
+            ]
+          }
         }
       '';
     };
