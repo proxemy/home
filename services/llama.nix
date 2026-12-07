@@ -8,33 +8,49 @@
   ...
 }:
 let
-  llama_pkg = (
-    pkgs.llama-cpp.override {
+  llama_pkg =
+    (pkgs.llama-cpp.override {
       cudaSupport = true;
+      vulkanSupport = true;
       cpuArchDynamicDispatch = true;
-    }
-  );
+    }).overrideAttrs
+      # TMP version bump since nixpkgs lacks behind
+      (
+        old: {
+          version = "1.1.1";
+
+          src = pkgs.fetchFromGitHub {
+            owner = "ggml-org";
+            repo = "llama.cpp";
+            tag = "v1.1.1";
+            hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+          };
+
+          npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+        }
+      );
 
   models = {
     # see:
+    # every attribute is a command line arg to 'llama serve' and partially 'llama download'
     # https://wiki.nixos.org/wiki/Llama-cpp#Migration_to_nixos-unstable_(RFC42)
     # https://github.com/ggml-org/llama.cpp/blob/master/docs/preset.md
+    # https://huggingface.co/unsloth/Qwen3.8-27B-GGUF?local-app=llama.cpp
 
     "Qwen3.8-27B" = rec {
       alias = "Qwen3.8";
-      hf-repo = "unsloth/Qwen3.8-27B-GGUF";
-      #hf-file = "Qwen3.8-27B-UD-Q8_K_XL.gguf"; # 31.6GB
-      #hf-file = "Qwen3.8-27B-UD-Q6_K.gguf"; # 22 GB
-      hf-file = "Qwen3.8-27B-UD-Q5_K_S.gguf"; # 18.7 GB
+      hf-repo = "unsloth/Qwen3.8-27B-GGUF:Q5_K_S"; # 18.7 GB
+      #hf-repo = "unsloth/Qwen3.8-27B-GGUF:Q8_K_XL"; # 31.6GB
+      #hf-repo = "unsloth/Qwen3.8-27B-GGUF:Q6_K"; # 22 GB
 
       n-gpu-layers = 63; # of 64
       n-gpu-layers-draft = 0;
 
       ctx-size = 75 * 1024;
-      reasoning-budget = ctx-size / 4;
+      #reasoning-budget = ctx-size / 4;
       #reasoning-effort = "low";
-      n-predict = ctx-size / 4;
-      no-reasoning-preserve = "";
+      #n-predict = ctx-size / 4;
+      #no-reasoning-preserve = "";
 
       temperature = 1.0;
       top-k = 20;
@@ -46,7 +62,29 @@ let
       spec-type = "draft-mtp";
       spec-draft-n-max = 2;
       spec-draft-type-k = "q8_0";
-      spec-draft-type-v = spec-draft-type-k;
+      spec-draft-type-v = "q8_0";
+    };
+
+    "Qwen4-35B-A3B" = {
+      alias = "Qwen4";
+      hf-repo = "unsloth/Qwen4-35B-A3B-GGUF:Q4_K_S"; # 22.7 + 11.3 GB
+
+      temperature = 1.0;
+      top-k = 20;
+      top-p = 0.95;
+      min-p = 0.0;
+
+      load-mode = "mmap";
+      lazy-mode = "on";
+      ot = "per_layer_token_embd=CPU";
+      #n-cpu-moe = 4;
+
+      spec-type = "draft-mtp";
+      spec-draft-n-max = 2;
+
+      ctx-size = 48 * 1024;
+      cache-type-k = "q8_0";
+      cache-type-v = "q8_0";
     };
 
     #"TestModel_SmolLM2" = {
@@ -147,8 +185,11 @@ in
         cached_models=$(${llama_pkg}/bin/llama-cli --cache-list)
         found_devices=$(${llama_pkg}/bin/llama-cli --list-devices)
 
-        echo "$cached_models"
-        echo "$found_devices"
+        ${lib.optionalString cfg.debug ''
+          echo Cached models in "$LLAMA_CACHE"
+          echo "$cached_models"
+          echo "$found_devices"
+        ''}
 
         if ! grep -q "${cuda_device}" <<< "$found_devices"; then
           echo Missing cuda device: ${cuda_device}
@@ -157,31 +198,17 @@ in
 
         ${builtins.toString (
           builtins.map (model: ''
-            echo Checking HF repo/file: ${model.hf-repo} / ${model.hf-file}
-            found=true
+            echo Checking "${model.hf-repo}"
 
             if ! grep -q "${model.hf-repo}" <<< "$cached_models"; then
-              echo Mising repo: "${model.hf-repo}"
-              found=false
-            fi
-
-            # TODO: this is still weak. searches across all possible repos for a named file.
-            if [[ -z $(find -L "$LLAMA_CACHE" -name "${model.hf-file}") ]]; then
-              echo Mising file: "${model.hf-file}"
-              found=false
-            fi
-
-            if ! $found; then
-              echo downloading from HF...
-
-              ${llama_pkg}/bin/llama download \
-                --hf-repo "${model.hf-repo}" \
-                --hf-file "${model.hf-file}"
-
+              echo Mising! Downloading from huggingface.co ...
+              ${llama_pkg}/bin/llama download --hf-repo "${model.hf-repo}"
               echo 'llama download' terminated
             fi
           '') (builtins.attrValues models)
         )}
+
+        chmod --recursive a-w "$LLAMA_CACHE"
       '';
     };
   };

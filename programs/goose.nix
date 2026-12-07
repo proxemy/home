@@ -53,8 +53,8 @@ let
       GOOSE_PROVIDER = "openai"; # llama-server API calls
 
       # sync with llama.models naming in services/llama.nix
-      #GOOSE_MODEL = "Qwen4-35B-A3B";
-      GOOSE_MODEL = "Qwen3.8-27B";
+      GOOSE_MODEL = "Qwen4-35B-A3B";
+      #GOOSE_MODEL = "Qwen3.8-27B";
 
       GOOSE_MODE = "auto"; # "approve";
       GOOSE_MAX_TURNS = 200;
