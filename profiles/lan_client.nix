@@ -10,6 +10,26 @@
     dhcpV4Config.RequestAddress = host.ip;
   };
 
+  #networking.enableIPv6 = false;
+
+  # tame (partially) IPv6 privacy nightmare
+  boot.kernel.sysctl = {
+
+    # generate static(!) IPv6 addr from random seeds, no MAC derive
+    "net.ipv6.conf.default.addr_gen_mode" = 3;
+    "net.ipv6.conf.all.addr_gen_mode" = 3;
+
+    # enable temporary IPv6 addresses
+    "net.ipv6.conf.default.use_tempaddr" = 2;
+    "net.ipv6.conf.all.use_tempaddr" = 2;
+
+    # disable SLAAC
+    "net.ipv6.conf.default.accept_ra" = 0; # drop ipv6 router advertisements
+    "net.ipv6.conf.all.accept_ra" = 0;
+    "net.ipv6.conf.default.autoconf" = 0;
+    "net.ipv6.conf.all.autoconf" = 0;
+  };
+
   systemd.services.lan-check = {
     description = "Check requested LAN-IPv4";
     after = [ "network-online.target" ];
@@ -21,8 +41,6 @@
     path = with pkgs; [
       iproute2
       gnugrep
-      #coreutils-full
-      findutils
     ];
 
     # TODO: status check of tor relay and systemd logging
@@ -35,7 +53,7 @@
         echo "Expected ${host.ip} but found: $ip"
         ret=$((ret | 1))
       else
-        echo "$ip"
+        echo "Found expected IP: $ip"
       fi
 
       exit $ret
