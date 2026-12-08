@@ -47,7 +47,10 @@ let
   };
 in
 {
-  users.users.${user}.packages = [ keepassxc.pkg ];
+  home-manager.users.${user}.home = {
+    packages = [ keepassxc.pkg ];
+    shellAliases.keepassxc = cmd.kp;
+  };
 
   # TODO:
   # * S/GUID(?) for keepassxc exec with own 'keepassxc' owner/group
