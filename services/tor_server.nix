@@ -7,9 +7,9 @@
   ...
 }:
 let
-  max_mbits = 1;
-  max_mbits_rate = "${builtins.toString max_mbits} Mbits";
-  max_mbits_burst = "${builtins.toString (max_mbits * 2)} Mbits";
+  max_kbits = 1500;
+  max_kbits_rate = "${builtins.toString max_kbits} Kbits";
+  max_kbits_burst = "${builtins.toString (max_kbits * 2)} Kbits";
 in
 {
   imports = [
@@ -32,10 +32,10 @@ in
     # https://github.com/torproject/manual
     # http://dsbqrprgkqqifztta6h3w7i2htjhnq7d3qkh3c7gvc35e66rrcv66did.onion/
     settings = {
-      BandwidthRate = max_mbits_rate;
-      BandwidthBurst = max_mbits_burst;
-      RelayBandwidthRate = max_mbits_rate;
-      RelayBandwidthBurst = max_mbits_burst;
+      BandwidthRate = max_kbits_rate;
+      BandwidthBurst = max_kbits_burst;
+      RelayBandwidthRate = max_kbits_rate;
+      RelayBandwidthBurst = max_kbits_burst;
 
       ExitRelay = false;
       #Sandbox = true;
@@ -51,6 +51,8 @@ in
       #ExtraInfoStatistics = true;
       ConnDirectionStatistics = true;
       MainloopStats = true;
+
+      NoExec = 1;
     }
     // lib.optionalAttrs cfg.debug {
       Log = "info stdout";
