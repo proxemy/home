@@ -8,27 +8,31 @@
   ...
 }:
 let
-  llama_pkg =
-    (pkgs.llama-cpp.override {
+  llama_pkg = (
+    pkgs.llama-cpp.override {
       cudaSupport = true;
       vulkanSupport = true;
       cpuArchDynamicDispatch = true;
-    }).overrideAttrs
-      # TMP version bump since nixpkgs lacks behind
-      (
-        old: {
-          version = "1.1.1";
+    }
+  );
+  /*
+    .overrideAttrs
+    # TMP version bump since nixpkgs lacks behind
+    (
+      old: {
+        version = "1.1.1";
 
-          src = pkgs.fetchFromGitHub {
-            owner = "ggml-org";
-            repo = "llama.cpp";
-            tag = "v1.1.1";
-            hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
-          };
+        src = pkgs.fetchFromGitHub {
+          owner = "ggml-org";
+          repo = "llama.cpp";
+          tag = "v1.1.1";
+          hash = "sha256-TbaztJwADE4M3BsdAQ/tz44UuzHWDRU6uWZWInzjgLw=";
+        };
 
-          npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
-        }
-      );
+        npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+      }
+    );
+  */
 
   models = {
     # see:
