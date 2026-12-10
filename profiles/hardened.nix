@@ -2,13 +2,13 @@
   pkgs,
   lib,
   modulesPath,
-  cfg,
+  host,
   secrets,
   ...
 }:
 {
   security = {
-    auditd.enable = cfg.debug;
+    auditd.enable = host.debug;
     apparmor.enable = true;
     polkit.enable = true;
 
@@ -34,7 +34,7 @@
 
   security.polkit = {
     enablePkexecWrapper = false;
-    extraArgs = lib.optionals cfg.debug [
+    extraArgs = lib.optionals host.debug [
       "--debug"
       "--log-level=debug"
     ];
@@ -66,7 +66,7 @@
     #"user.max_user_namespaces" = 0; # disable user namespaces
     "kernel.kexec_load_disabled" = 1; # disable builtin kexec
 
-    "kernel.printk" = if cfg.debug then 6 else 4;
+    "kernel.printk" = if host.debug then 6 else 4;
   };
 
   boot.kernelParams = [

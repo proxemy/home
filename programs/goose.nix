@@ -4,7 +4,6 @@
   home-manager,
   config,
   self,
-  cfg,
   secrets,
   ...
 }:

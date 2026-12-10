@@ -2,7 +2,7 @@
   lib,
   config,
   self,
-  cfg,
+  host,
   secrets,
   ...
 }:
@@ -23,9 +23,9 @@ in
       [ provider.name ];
     wantedBy = lib.mkForce [ ]; # remove multi-user.target to disable autostart
 
-    environment = {
-      GLOBAL_LOG_LEVEL = if cfg.debug then "INFO" else "ERROR";
-      LOG_LEVEL = if cfg.debug then "INFO" else "ERROR";
+    environment = rec {
+      GLOBAL_LOG_LEVEL = if host.debug then "INFO" else "ERROR";
+      LOG_LEVEL = GLOBAL_LOG_LEVEL;
       FFLINE_MODE = "True";
       HF_HUB_OFFLINE = "True";
 

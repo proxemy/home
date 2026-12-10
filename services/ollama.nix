@@ -3,7 +3,7 @@
   lib,
   config,
   self,
-  cfg,
+  host,
   secrets,
   ...
 }:
@@ -45,16 +45,16 @@ in
       requires = [ config.systemd.services.ollama-model-loader.name ];
       wantedBy = lib.mkForce [ ];
 
-      environment = {
+      environment = rec {
         OLLAMA_NO_CLOUD = "1";
         OLLAMA_NOHISTORY = "1";
 
         #OLLAMA_CONTEXT_LENGTH = 0;
         #OLLAMA_FLASH_ATTENTION = "1";
 
-        OLLAMA_VERBOSE = if cfg.debug then "1" else "0";
-        OLLAMA_DEBUG = if cfg.debug then "1" else "0";
-        OLLAMA_DEBUG_LOG_REQUESTS = if cfg.debug then "1" else "0";
+        OLLAMA_VERBOSE = if host.debug then "1" else "0";
+        OLLAMA_DEBUG = OLLAMA_VERBOSE;
+        OLLAMA_DEBUG_LOG_REQUESTS = OLLAMA_VERBOSE;
       };
 
       serviceConfig = (

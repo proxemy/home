@@ -25,7 +25,7 @@
         useGlobalPkgs = true;
         useUserPackages = true;
         users.${secrets.username} = import "${self}/profiles/home.nix" { inherit cfg secrets dotfiles; };
-        verbose = cfg.debug;
+        verbose = host.debug;
       };
     }
   ];
@@ -78,5 +78,5 @@
 
   zramSwap.enable = true;
 
-  environment.enableDebugInfo = cfg.debug;
+  environment.enableDebugInfo = host.debug;
 }

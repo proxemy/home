@@ -4,7 +4,7 @@
   config,
   self,
   secrets,
-  cfg,
+  host,
   ...
 }:
 let
@@ -140,7 +140,7 @@ in
       parallel = 1;
       models-max = 1;
       sleep-idle-seconds = 5 * 60;
-      verbosity = if cfg.debug then 3 else 2;
+      verbosity = if host.debug then 3 else 2;
 
       models-preset = (pkgs.formats.ini { }).generate "llama-models-presets.ini" models;
     };
@@ -189,7 +189,7 @@ in
         cached_models=$(${llama_pkg}/bin/llama-cli --cache-list)
         found_devices=$(${llama_pkg}/bin/llama-cli --list-devices)
 
-        ${lib.optionalString cfg.debug ''
+        ${lib.optionalString host.debug ''
           echo Cached models in "$LLAMA_CACHE"
           echo "$cached_models"
           echo "$found_devices"

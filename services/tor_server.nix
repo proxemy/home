@@ -3,7 +3,7 @@
   lib,
   config,
   self,
-  cfg,
+  host,
   ...
 }:
 let
@@ -54,7 +54,7 @@ in
 
       NoExec = 1;
     }
-    // lib.optionalAttrs cfg.debug {
+    // lib.optionalAttrs host.debug {
       Log = "info stdout";
     };
   };

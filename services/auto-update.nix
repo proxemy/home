@@ -3,6 +3,7 @@
   lib,
   config,
   cfg,
+  host,
   secrets,
   self,
   ...
@@ -26,7 +27,7 @@ in
       "--print-build-logs"
       "--show-trace"
     ]
-    ++ lib.optional cfg.debug "--verbose";
+    ++ lib.optional host.debug "--verbose";
 
     dates = "03:00";
     randomizedDelaySec = "30min";

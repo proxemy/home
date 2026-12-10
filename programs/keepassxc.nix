@@ -3,7 +3,7 @@
   lib,
   config,
   self,
-  cfg,
+  host,
   secrets,
   ...
 }:
@@ -26,7 +26,7 @@ let
         --keyfile=${keepassxc.secrets.token} \
         ${keepassxc.secrets.vault}
     ''
-    + lib.optionalString cfg.debug " --debug-info ";
+    + lib.optionalString host.debug " --debug-info ";
 
     sudo = ''
       ${lib.getBin config.security.sudo.package}/bin/sudo \
@@ -92,7 +92,7 @@ in
           deny signal,
           deny ptrace,
 
-          ${lib.optionalString (!cfg.debug) builtins.foldl'
+          ${lib.optionalString (!host.debug) builtins.foldl'
             (
               acc: path:
               acc

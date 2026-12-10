@@ -1,7 +1,7 @@
 {
   lib,
   config,
-  cfg,
+  host,
   secrets,
   ...
 }:
@@ -62,7 +62,7 @@ in
 
           "signon.autofillForms" = false;
           "signon.backup.enabled" = false;
-          "signon.debug" = cfg.debug;
+          "signon.debug" = host.debug;
           "signon.rememberSignons" = false;
         };
       };

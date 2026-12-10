@@ -3,7 +3,7 @@
   lib,
   home-manager,
   config,
-  cfg,
+  host,
   secrets,
   ...
 }:
@@ -100,7 +100,7 @@ in
         "--process-per-site"
         "--site-per-process"
       ]
-      ++ lib.optionals cfg.debug [
+      ++ lib.optionals host.debug [
         "--enable-logging=stderr"
         "--v=2"
       ];
