@@ -1,4 +1,9 @@
-{ pkgs, host, ... }:
+{
+  pkgs,
+  lib,
+  host,
+  ...
+}:
 {
   networking.useNetworkd = true; # experimental feature in stateVersion 26.05!
 
@@ -20,8 +25,8 @@
     "net.ipv6.conf.all.addr_gen_mode" = 3;
 
     # enable temporary IPv6 addresses
-    "net.ipv6.conf.default.use_tempaddr" = 2;
-    "net.ipv6.conf.all.use_tempaddr" = 2;
+    "net.ipv6.conf.default.use_tempaddr" = lib.mkForce 2;
+    "net.ipv6.conf.all.use_tempaddr" = lib.mkForce 2;
 
     # disable SLAAC
     "net.ipv6.conf.default.accept_ra" = 0; # drop ipv6 router advertisements

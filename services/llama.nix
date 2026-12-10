@@ -110,7 +110,7 @@ in
     enable = true;
     package = llama_pkg;
 
-    settings = rec {
+    settings = {
       host = "127.0.0.1";
       port = 8080;
 

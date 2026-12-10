@@ -23,8 +23,8 @@ let
   cmd = rec {
     kp = ''
       ${keepassxc.bin} \
-        --keyfile=${keepassxc.secrets.token} \
-        ${keepassxc.secrets.vault}
+        --keyfile=${keepassxc.secrets.token_filename} \
+        ${keepassxc.secrets.vault_filename}
     ''
     + lib.optionalString host.debug " --debug-info ";
 
