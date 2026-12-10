@@ -4,15 +4,16 @@
   home-manager,
   config,
   self,
+  host,
   secrets,
   ...
 }:
 let
   llama = rec {
-    cfg = config.services.llama-cpp;
-    host = cfg.settings.host;
-    port = builtins.toString cfg.settings.port;
-    presets = (import "${self}/lib/read_ini.nix" lib) cfg.settings.models-preset.text;
+    service = config.services.llama-cpp;
+    host = service.settings.host;
+    port = builtins.toString service.settings.port;
+    presets = (import "${self}/lib/read_ini.nix" lib) service.settings.models-preset.text;
     model = presets."${goose.conf.GOOSE_MODEL}";
   };
 
@@ -31,14 +32,14 @@ let
       # Web searches  
       * Be unobtrusive and respect rate limits for all requests!  
       * You can use a socks5 tor proxy at: socks5://${secrets.tor_proxy.ip}:${builtins.toString secrets.tor_proxy.socks_port}  
-      * You can use the following commands / search engines:  
+      * For open searches, you can use the following commands / search engines:  
       ** 'ddgr <QUERY>'  
       ** 'ketch search <QUERY>'  
 
-      # Executable / writable directories  
-      ${builtins.toString (builtins.map (d: "${d}**\n  ") workdirs)}
+      # Executable and writable directories  
+      ${builtins.toString (builtins.map (d: "* ${d}**  \n") workdirs)}
 
-      # Allowed tools / packages  
+      # Allowed tools and packages  
       ${builtins.toString (builtins.map (p: p.meta.mainProgram or p.pname) allowed_tools)}
     '';
 
@@ -96,7 +97,7 @@ let
       GOOSE_INPUT_LIMIT = llama.model.reasoning-budget;
     };
 
-    cfg = rec {
+    cfg_path = rec {
       dir = "${xdg.configHome}/goose/";
       yaml = "${dir}/config.yaml";
       hints = "${dir}/.goosehints";
@@ -106,6 +107,7 @@ let
       coreutils
       #util-linux
       binutils
+      gnutar
       gnused
       gnugrep
       ripgrep
@@ -113,9 +115,11 @@ let
       which
       file
       findutils
+      tree
       attr
       git
       diffutils
+      shellcheck
 
       ddgr
       ketch
@@ -126,10 +130,11 @@ let
       iputils
       nmap
 
-      # TODO import profiles/dev.nix packages and remove duplicates below
       config.nix.package
       python3
+      perl
       gcc
+      glibc
 
       # Rust is usuall handled via flakes, cannot pin version here
       #cargo
@@ -153,10 +158,8 @@ let
 
     workdirs = [
       "${home}/src/"
-      tmp
+      "/tmp/goose/"
     ];
-
-    tmp = "/tmp/goose/";
   };
 
   # construct yq compatible filter rule
@@ -177,11 +180,11 @@ in
 
     activation.goose_settings = home-manager.lib.hm.dag.entryAfter [ "writeBoudnary" ] ''
       run umask 0077
-      touch ${goose.cfg.yaml}
-      run ${pkgs.yq}/bin/yq -nyi '${yq_filter goose.conf}' ${goose.cfg.yaml}
+      touch ${goose.cfg_path.yaml}
+      run ${pkgs.yq}/bin/yq -nyi '${yq_filter goose.conf}' ${goose.cfg_path.yaml}
     '';
 
-    file."${goose.cfg.hints}".source = pkgs.writers.writeText "goose_hints" goose.hints;
+    file."${goose.cfg_path.hints}".source = pkgs.writers.writeText "goose_hints" goose.hints;
 
     # This alias passes additional env vars to goose, since goose does not
     # respect all 'goose_settings' written in its config.yaml.
@@ -307,6 +310,21 @@ in
           /dev/null rw,
           /tmp/{,**} r,
           owner /tmp/** wk,
+
+          ${lib.optionalString (!host.debug) builtins.foldl'
+            (
+              acc: path:
+              acc
+              + ''
+                deny ${path}/ rwklmx,
+                deny ${path}/** rwklmx,
+              ''
+            )
+            ""
+            [
+              "${home}/.ssh/known_hosts"
+            ]
+          }
         }
       '';
     };

@@ -97,8 +97,8 @@ in
               acc: path:
               acc
               + ''
-                deny ${path}/ rwklm,
-                deny ${path}/** rwklm,
+                deny ${path}/ rwklmx,
+                deny ${path}/** rwklmx,
               ''
             )
             ''
