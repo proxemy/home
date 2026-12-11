@@ -32,6 +32,9 @@ in
     extraConfig = ''
       Banner none
       LoginGraceTime 10
+      MaxAuthTries 3
+      MaxSessions 1
+      LogLevel VERBOSE
       AllowAgentForwarding no
       AllowTcpForwarding no
       PermitTunnel no
