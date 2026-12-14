@@ -65,11 +65,16 @@ let
 
     env_vars = rec {
       # https://goose-docs.ai/docs/guides/environment-variables/
+      GOOSE_CONTEXT_LIMIT = llama.model.ctx-size or (64 * 1024);
+      GOOSE_AUTO_COMPACT_THRESHOLD = 1.0 - (GOOSE_INPUT_LIMIT * 2) / (GOOSE_CONTEXT_LIMIT + 0.0);
+      GOOSE_CONTEXT_STRATEGY = "summary";
+
+      # max model response
+      GOOSE_MAX_TOKENS = GOOSE_CONTEXT_LIMIT;
+      GOOSE_INPUT_LIMIT = llama.model.reasoning-budget or GOOSE_CONTEXT_LIMIT / 4;
 
       #GOOSE_TOOLSHIM = true;
       #GOOSE_TOOLSHIM_BACKEND = "local"; "llama.cpp"; # breaks conn
-
-      # "GOOSE_INPUT_LIMIT: Override input token limit for Ollama"
 
       GOOSE_DISABLE_SESSION_NAMING = true;
       GOOSE_RANDOM_THINKING_MESSAGES = false;
@@ -80,21 +85,10 @@ let
       #GOOSE_PATH_ROOT = tmp;
 
       #GOOSE_SHOW_FULL_OUTPUT = true;
-      GOOSE_CLI_MIN_PRIORITY = 0.0; # tool output verbosity: 0.0 = max
+      GOOSE_CLI_MIN_PRIORITY = 1.0; # tool output verbosity: 1.0 = max
       GOOSE_NO_CODE_TRUNCATION = true;
       GOOSE_CLI_SHOW_THINKING = true;
       GOOSE_DEBUG = 1; # show full tool parameters
-    }
-    // lib.optionalAttrs (llama.model ? ctx-size && llama.model ? reasoning-budget) rec {
-      # displayed/compacted max context size
-      GOOSE_CONTEXT_LIMIT = llama.model.ctx-size;
-      GOOSE_AUTO_COMPACT_THRESHOLD = 1.0 - (GOOSE_INPUT_LIMIT * 2) / (GOOSE_CONTEXT_LIMIT + 0.0);
-      GOOSE_CONTEXT_STRATEGY = "summary";
-
-      # max model response
-      GOOSE_MAX_TOKENS = GOOSE_CONTEXT_LIMIT;
-
-      GOOSE_INPUT_LIMIT = llama.model.reasoning-budget;
     };
 
     cfg_path = rec {

@@ -80,15 +80,14 @@ let
 
       load-mode = "mmap";
       lazy-mode = "on";
-      ot = "per_layer_token_embd=CPU";
-      #n-cpu-moe = 4;
 
       spec-type = "draft-mtp";
       spec-draft-n-max = 2;
 
-      ctx-size = 48 * 1024;
+      ctx-size = 160 * 1024;
       cache-type-k = "q8_0";
       cache-type-v = "q8_0";
+      flash-attn = "on";
     };
 
     #"TestModel_SmolLM2" = {
@@ -116,7 +115,7 @@ in
 
       device = cuda_device;
       threads = 23;
-      cache-ram = 24 * 1024;
+      cache-ram = -1; # 24 * 1024;
       #fit-target = cache-ram;
       numa = "numactl";
 
@@ -153,20 +152,28 @@ in
       wantedBy = lib.mkForce [ ];
 
       environment = {
-        # DANGEROUS: exceeds ram fast! Beware of too much ctx-size.
-        #GGML_CUDA_ENABLE_UNIFIED_MEMORY = "1";
+        # DANGEROUS: exceeds ram fast! Beware of too much ctx-size and heavy tool calls.
+        GGML_CUDA_ENABLE_UNIFIED_MEMORY = "1";
 
         # https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md
-        #GGML_CUDA_FORCE_MMQ = "1";
+        GGML_CUDA_FORCE_MMQ = "1";
+        GGML_CUDA_FA_ALL_QUANTS = "1";
         #GGML_CUDA_FORCE_CUBLAS = "1";
-        #GGML_CUDA_FA_ALL_QUANTS = "1";
       };
 
-      serviceConfig = import "${self}/lib/mk_systemd_service.nix" {
-        #Restart = false;
-        PrivateDevices = false; # required for cuda
-        #ProcSubset = lib.mkForce "all";
-      };
+      serviceConfig = (
+        import "${self}/lib/mk_systemd_service.nix" {
+          PrivateDevices = false; # required for cuda
+          ProcSubset = lib.mkForce "all"; # required for "/proc/meminfo" / unified memory
+          MemoryMax = "30G";
+          MemoryHigh = "28G";
+          OOMPolicy = "kill";
+          ManagedOOMSwap = "kill";
+          ManagedOOMMemoryPressure = "kill";
+          ManagedOOMMemoryPressureLimit = "30%";
+          ManagedOOMMemoryPressureDurationSec = "1s";
+        }
+      );
     };
 
     llama-model-loader = {
